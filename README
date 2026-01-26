@@ -1,0 +1,100 @@
+# 🛒 Proyecto Ecommerce – Entrega N°1
+
+Este proyecto implementa un **CRUD de usuarios** junto con un sistema de **Autenticación y Autorización** utilizando **JWT** y **Passport**. Forma parte de la primera entrega del trabajo práctico final.
+
+---
+
+## 📂 Estructura relevante
+
+- **`dao/models/userModel.js`** → Modelo de usuario en Mongoose.
+- **`dao/userManager.js`** → CRUD de usuarios.
+- **`dao/authManager.js`** → Registro y login con JWT.
+- **`routes/authRouter.js`** → Rutas de registro y login.
+- **`routes/sessionRouter.js`** → Ruta `/current` para validar usuario logueado.
+- **`config/passportConfig.js`** → Configuración de estrategias Passport (Local y JWT).
+- **`app.js`** → Configuración principal de Express y montaje de routers.
+
+---
+
+## 👤 Modelo de Usuario (`userModel.js`)
+
+El modelo define los campos requeridos:
+
+- `first_name`: String  
+- `last_name`: String  
+- `email`: String (único)  
+- `age`: Number  
+- `password`: String (almacenado en hash con bcrypt)  
+- `cart`: ObjectId con referencia a `carts`  
+- `role`: String (por defecto `"user"`)  
+
+---
+
+## ⚙️ UserManager (`userManager.js`)
+
+Clase encargada del **CRUD de usuarios**:
+
+- `create(userData)` → Crea usuario con contraseña encriptada.  
+- `getAll()` → Devuelve todos los usuarios.  
+- `getById(id)` → Devuelve un usuario por ID.  
+- `update(id, userData)` → Actualiza usuario (si hay nueva contraseña, se vuelve a encriptar).  
+- `delete(id)` → Elimina usuario por ID.  
+
+---
+
+## 🔑 AuthManager (`authManager.js`)
+
+Clase encargada de **registro y login**:
+
+- `register(data)`  
+  - Verifica si el email ya existe.  
+  - Encripta la contraseña con `bcrypt`.  
+  - Guarda el nuevo usuario en la base de datos.  
+
+- `login(email, password)`  
+  - Busca el usuario por email.  
+  - Compara la contraseña con `bcrypt.compare`.  
+  - Si es válida, genera un **JWT** con expiración de 1 hora.  
+
+---
+
+## 🚪 Routers
+
+### `authRouter.js`
+- `POST /api/auth/register` → Registro de usuario.  
+- `POST /api/auth/login` → Login con Passport Local Strategy. Devuelve token JWT.  
+
+### `sessionRouter.js`
+- `GET /api/sessions/current` → Valida el token JWT con Passport y devuelve los datos del usuario logueado.  
+
+---
+
+## 🛡️ Configuración de Passport (`passportConfig.js`)
+
+Se definen dos estrategias:
+
+1. **LocalStrategy ("login")**
+   - Usa `email` como campo de usuario.
+   - Llama a `authManager.login`.
+   - Si las credenciales son correctas, devuelve el token JWT.
+
+2. **JwtStrategy ("jwt")**
+   - Extrae el token del header `Authorization: Bearer <token>`.
+   - Valida el token con la clave `"claveSecreta"`.
+   - Busca al usuario en la base de datos por `id` del payload.
+   - Si existe, lo adjunta a `req.user`.
+
+---
+
+## 🚀 Cómo ejecutar el proyecto
+
+ ```bash 
+ # Clonar el repositorio
+ git clone <URL_DEL_REPO>
+  
+ # Instalar dependencias y levantar el servidor npm install
+ npm start 
+    
+ # El servidor corre en:
+ http://localhost:8080
+

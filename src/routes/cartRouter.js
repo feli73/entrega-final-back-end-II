@@ -1,121 +1,55 @@
 import { Router } from 'express';
-import { productDBManager } from '../dao/productDBManager.js';
-import { cartDBManager } from '../dao/cartDBManager.js';
+import cartController from '../controllers/cartController.js';
+import passport from "../config/passportConfig.js"; 
+import { authorizeRole } from "../middleware/authorization.js";
+
 
 const router = Router();
-const ProductService = new productDBManager();
-const CartService = new cartDBManager(ProductService);
 
-router.get('/:cid', async (req, res) => {
+router.get('/:cid', cartController.getCartByID);
 
-    try {
-        const result = await CartService.getProductsFromCartByID(req.params.cid);
-        res.send({
-            status: 'success',
-            payload: result
-        });
-    } catch (error) {
-        res.status(400).send({
-            status: 'error',
-            message: error.message
-        });
-    }
-});
 
-router.post('/', async (req, res) => {
+router.post('/',
+  passport.authenticate('jwt', { session: false }),
+  authorizeRole("user"),
+  cartController.createCart
+);
 
-    try {
-        const result = await CartService.createCart();
-        res.send({
-            status: 'success',
-            payload: result
-        });
-    } catch (error) {
-        res.status(400).send({
-            status: 'error',
-            message: error.message
-        });
-    }
-});
 
-router.post('/:cid/product/:pid', async (req, res) => {
 
-    try {
-        const result = await CartService.addProductByID(req.params.cid, req.params.pid)
-        res.send({
-            status: 'success',
-            payload: result
-        });
-    } catch (error) {
-        res.status(400).send({
-            status: 'error',
-            message: error.message
-        });
-    }
-});
 
-router.delete('/:cid/product/:pid', async (req, res) => {
 
-    try {
-        const result = await CartService.deleteProductByID(req.params.cid, req.params.pid)
-        res.send({
-            status: 'success',
-            payload: result
-        });
-    } catch (error) {
-        res.status(400).send({
-            status: 'error',
-            message: error.message
-        });
-    }
-});
+router.post('/:cid/product/:pid', passport.authenticate('jwt', { session: false }),
+authorizeRole("user"), cartController.addProductByID );
 
-router.put('/:cid', async (req, res) => {
 
-    try {
-        const result = await CartService.updateAllProducts(req.params.cid, req.body.products)
-        res.send({
-            status: 'success',
-            payload: result
-        });
-    } catch (error) {
-        res.status(400).send({
-            status: 'error',
-            message: error.message
-        });
-    }
-});
 
-router.put('/:cid/product/:pid', async (req, res) => {
 
-    try {
-        const result = await CartService.updateProductByID(req.params.cid, req.params.pid, req.body.quantity)
-        res.send({
-            status: 'success',
-            payload: result
-        });
-    } catch (error) {
-        res.status(400).send({
-            status: 'error',
-            message: error.message
-        });
-    }
-});
 
-router.delete('/:cid', async (req, res) => {
+router.delete('/:cid/product/:pid', cartController.deleteProductByID);
 
-    try {
-        const result = await CartService.deleteAllProducts(req.params.cid)
-        res.send({
-            status: 'success',
-            payload: result
-        });
-    } catch (error) {
-        res.status(400).send({
-            status: 'error',
-            message: error.message
-        });
-    }
-});
+router.put('/:cid', cartController.updateAllProducts);
+
+router.put('/:cid/product/:pid', cartController.updateProductByID);
+
+router.delete('/:cid', cartController.deleteAllProducts);
+
+
+
+router.post( '/:cid/purchase', passport.authenticate('jwt', { session: false }), authorizeRole("user"), 
+ cartController.purchaseCart );
+
+
+
+
+
 
 export default router;
+
+
+
+
+
+
+
+

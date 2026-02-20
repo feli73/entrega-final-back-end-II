@@ -1,20 +1,22 @@
-# 🛒 Proyecto Ecommerce – Entrega N°1
+# 🛒 Proyecto Ecommerce – Entrega Final
 
-Este proyecto implementa un **CRUD de usuarios** junto con un sistema de **Autenticación y Autorización** utilizando **JWT** y **Passport**. Forma parte de la primera entrega del trabajo práctico final.
+Este es el backend de un sistema de ecommerce desarrollado en Node.js con Express, utilizando MongoDB para la persistencia de datos. Este proyecto implementa las funcionalidades de **gestión de usuarios**, **gestión de carritos**, **productos** y **compras** utilizando JWT para la autenticación y autorización. Además, incluye **roles de usuario** para controlar el acceso a ciertas rutas según el tipo de usuario (administrador o usuario normal).
 
----
+## 📂 Estructura Relevante
 
-## 📂 Estructura relevante
-
+### Archivos principales:
 - **`dao/models/userModel.js`** → Modelo de usuario en Mongoose.
 - **`dao/userManager.js`** → CRUD de usuarios.
 - **`dao/authManager.js`** → Registro y login con JWT.
+- **`dao/models/productModel.js`** → Modelo de productos en Mongoose.
+- **`dao/productManager.js`** → CRUD de productos.
+- **`dao/models/cartModel.js`** → Modelo de carritos.
+- **`dao/cartManager.js`** → CRUD de carritos.
 - **`routes/authRouter.js`** → Rutas de registro y login.
 - **`routes/sessionRouter.js`** → Ruta `/current` para validar usuario logueado.
+- **`routes/cartRouter.js`** → Rutas para gestionar carritos y compras.
 - **`config/passportConfig.js`** → Configuración de estrategias Passport (Local y JWT).
 - **`app.js`** → Configuración principal de Express y montaje de routers.
-
----
 
 ## 👤 Modelo de Usuario (`userModel.js`)
 
@@ -27,6 +29,7 @@ El modelo define los campos requeridos:
 - `password`: String (almacenado en hash con bcrypt)  
 - `cart`: ObjectId con referencia a `carts`  
 - `role`: String (por defecto `"user"`)  
+   - Los posibles valores de `role` son: `"user"` (usuario normal) o `"admin"` (administrador).
 
 ---
 
@@ -50,22 +53,36 @@ Clase encargada de **registro y login**:
   - Verifica si el email ya existe.  
   - Encripta la contraseña con `bcrypt`.  
   - Guarda el nuevo usuario en la base de datos.  
+  - El usuario tiene un `role` que puede ser `"user"` (por defecto) o `"admin"`.
 
 - `login(email, password)`  
   - Busca el usuario por email.  
   - Compara la contraseña con `bcrypt.compare`.  
   - Si es válida, genera un **JWT** con expiración de 1 hora.  
+  - El JWT contiene un `role` que puede ser `"user"` o `"admin"`.
 
 ---
 
 ## 🚪 Routers
 
 ### `authRouter.js`
-- `POST /api/auth/register` → Registro de usuario.  
-- `POST /api/auth/login` → Login con Passport Local Strategy. Devuelve token JWT.  
+- **`POST /api/auth/register`** → Registro de usuario.  
+  - Los administradores pueden crear tanto usuarios como administradores.
+  - Los usuarios solo pueden registrarse como "user".
+- **`POST /api/auth/login`** → Login con Passport Local Strategy. Devuelve token JWT.  
 
 ### `sessionRouter.js`
-- `GET /api/sessions/current` → Valida el token JWT con Passport y devuelve los datos del usuario logueado.  
+- **`GET /api/sessions/current`** → Valida el token JWT con Passport y devuelve los datos del usuario logueado.  
+
+### `cartRouter.js`
+- **`POST /api/carts`** → Crea un nuevo carrito para un usuario.
+  - Requiere autenticación, pero no requiere un `role` específico.
+- **`POST /api/carts/:cid/product/:pid`** → Agrega un producto al carrito.
+  - Requiere autenticación, pero no requiere un `role` específico.
+- **`DELETE /api/carts/:cid/product/:pid`** → Elimina un producto del carrito.
+  - Requiere autenticación, pero no requiere un `role` específico.
+- **`POST /api/carts/:cid/purchase`** → Realiza una compra, creando un ticket de compra.
+  - Requiere autenticación, pero no requiere un `role` específico.
 
 ---
 
@@ -73,28 +90,101 @@ Clase encargada de **registro y login**:
 
 Se definen dos estrategias:
 
-1. **LocalStrategy ("login")**
-   - Usa `email` como campo de usuario.
-   - Llama a `authManager.login`.
+1. **LocalStrategy ("login")**  
+   - Usa `email` como campo de usuario.  
+   - Llama a `authManager.login`.  
    - Si las credenciales son correctas, devuelve el token JWT.
 
-2. **JwtStrategy ("jwt")**
-   - Extrae el token del header `Authorization: Bearer <token>`.
-   - Valida el token con la clave `"claveSecreta"`.
-   - Busca al usuario en la base de datos por `id` del payload.
+2. **JwtStrategy ("jwt")**  
+   - Extrae el token del header `Authorization: Bearer <token>`.  
+   - Valida el token con la clave `"claveSecreta"`.  
+   - Busca al usuario en la base de datos por `id` del payload.  
    - Si existe, lo adjunta a `req.user`.
 
 ---
 
-## 🚀 Cómo ejecutar el proyecto
+## 🚪 Middleware de Autorización
 
- ```bash 
- # Clonar el repositorio
- git clone <URL_DEL_REPO>
+### **Roles y Permisos:**
+
+El sistema incluye dos tipos de usuarios: **usuarios regulares (`user`)** y **administradores (`admin`)**.
+
+- **Usuarios (`user`)**:
+  - Pueden agregar productos a su carrito, eliminar productos y realizar compras.
+  - No pueden modificar ni eliminar productos ni gestionar otros usuarios.
   
- # Instalar dependencias y levantar el servidor npm install
- npm start 
-    
- # El servidor corre en:
- http://localhost:8080
+- **Administradores (`admin`)**:
+  - Tienen acceso completo a la gestión de productos (crear, editar, eliminar productos).
+  - Pueden modificar cualquier carrito y ver todas las compras realizadas.
+  - Tienen acceso a todas las rutas de administración.
+
+Se asegura que **solo los administradores** puedan acceder a ciertas rutas y **solo los usuarios** puedan gestionar su propio carrito y realizar compras.
+
+---
+
+## 🛒 Funcionalidades de Carrito y Compra
+
+### Crear carrito
+
+**Endpoint:** `POST /api/carts`
+
+- **Descripción:** Crea un nuevo carrito vacío para un usuario.
+- **Método:** `POST`
+- **Requiere autenticación:** No (pero es opcional para ciertas funcionalidades relacionadas con la autorización).
+
+#### Ejemplo en Postman:
+
+- **Método:** `POST`
+- **URL:** `http://localhost:8080/api/carts`
+- **Body:** 
+  - Tipo: `raw` → `JSON`
+  - Contenido: `{}` (o dejar vacío y no poner `Content-Type: application/json`)
+
+### Agregar producto al carrito
+
+**Endpoint:** `POST /api/carts/:cid/product/:pid`
+
+- **Descripción:** Agrega un producto al carrito con una cantidad específica.
+- **Requiere autenticación:** Sí (solo usuarios autenticados pueden agregar productos al carrito).
+- **Requiere autorización:** Sí (solo usuarios pueden agregar productos a su propio carrito).
+
+### Realizar compra
+
+**Endpoint:** `POST /api/carts/:cid/purchase`
+
+- **Descripción:** Realiza una compra, genera un ticket con los productos comprados y actualiza el stock de los productos.
+- **Método:** `POST`
+- **Requiere autenticación:** Sí (solo usuarios autenticados pueden realizar una compra).
+
+---
+
+## Errores Comunes
+
+### **EADDRINUSE: address already in use :::8080**
+
+Este error aparece cuando el puerto 8080 ya está ocupado por otra aplicación.
+
+#### Soluciones:
+
+1. **Cambiar el puerto en el archivo `.env`:**
+   - Abre el archivo `.env` y modifica la variable `PORT`:
+     ```env
+     PORT=3000
+     ```
+   - Luego reinicia la aplicación.
+
+2. **Liberar el puerto en Windows:**
+   Si prefieres liberar el puerto para que tu aplicación pueda usarlo nuevamente, puedes hacerlo ejecutando los siguientes comandos en la terminal:
+   - Primero, encuentra el PID (Process ID) del proceso que está utilizando el puerto:
+     ```bash
+     netstat -ano | findstr :8080
+     ```
+   - Luego, mata el proceso utilizando ese PID:
+     ```bash
+     taskkill /PID <PID> /F
+     ```
+   - Reemplaza `<PID>` con el número de PID obtenido en el paso anterior.
+
+---
+
 

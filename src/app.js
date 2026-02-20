@@ -11,11 +11,16 @@ import websocket from './websocket.js';
 import userRouter from './routes/userRouter.js';
 import authRouter from './routes/authRouter.js';
 import sessionRouter from './routes/sessionRouter.js'
+import mailRouter from '../src/routes/mailRouter.js'
+import dotenv from 'dotenv'
+dotenv.config();
 
 const app = express();
 
-const uri = 'mongodb://127.0.0.1:27017/entrega-final';
-mongoose.connect(uri);
+
+mongoose.connect(process.env.MONGO_URI)
+.then(() => console.log("Conectado a MongoDB")) 
+.catch(err => console.error("Error de conexión a MongoDB:", err));
 
 //Handlebars Config
 app.engine('handlebars', handlebars.engine());
@@ -23,7 +28,9 @@ app.set('views', __dirname + '/../views');
 app.set('view engine', 'handlebars');
 
 //Middlewares
-app.use(express.json());
+app.use(express.json({
+    strict: false 
+}));
 app.use(express.urlencoded({extended: true}));
 app.use(express.static('public'));
 
@@ -34,8 +41,11 @@ app.use('/', viewsRouter);
 app.use('/api/user', userRouter)
 app.use('/api/auth', authRouter)
 app.use('/api/sessions', sessionRouter);
+app.use('/api/mail', mailRouter);
 
-const PORT = 8080;
+
+const PORT = process.env.PORT || 3000 ; 
+
 const httpServer = app.listen(PORT, () => {
     console.log(`Start server in PORT ${PORT}`);
 });

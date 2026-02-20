@@ -3,7 +3,8 @@ import { Strategy as LocalStrategy  } from "passport-local";
 import { authManager } from "../dao/authManager.js";
 import { Strategy as JwtStrategy, ExtractJwt } from "passport-jwt";
 import userModel from "../dao/models/userModel.js";
-
+import dotenv from 'dotenv';
+dotenv.config();
 
 passport.use('login', new LocalStrategy(
 
@@ -11,8 +12,8 @@ passport.use('login', new LocalStrategy(
 async (email, password, done ) => {
 
 try {
-    const token = await authManager.login(email, password);
-    return done(null, token);
+    const userWithToken = await authManager.login(email, password);
+    return done(null, userWithToken);
 } catch(error){
 
   return done(null, false, { message: 'error de autenticación' })
@@ -29,7 +30,7 @@ try {
 const opts = {
 
  jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
- secretOrKey: "claveSecreta"
+ secretOrKey: process.env.JWT_SECRET
 
 }
 

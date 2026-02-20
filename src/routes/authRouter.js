@@ -1,32 +1,39 @@
 import { Router } from "express"; 
 import passport from "../config/passportConfig.js";
-import { authManager } from "../dao/authManager.js";
+import dotenv from "dotenv";
+dotenv.config();
+import authController from "../controllers/authController.js";
+
 
 const router = Router();
 
 
-router.post("/register", async (req, res) => {
-
- try {
-    const user = await authManager.register(req.body);
-    res.status(201).json({ status: 'success', payload: user })
- }catch(err){
-    res.status(400).json({ status: "error", message: 'error al registrarse' })
- }
-
-});
+router.post("/register", authController.register);
 
 
 
-router.post("/login", 
-    passport.authenticate("login", { session: false }),
-    (req, res) => {
-      res.json({ status: "success", token: req.user });
-
-    }
+router.post("/login", authController.login);
 
 
-)
+router.post("/forgot-password", authController.forgotPassword);
+
+
+router.post("/reset-password", authController.resetPassword);
+
+router.get("/profile", passport.authenticate("jwt", { session: false }),
+
+(req, res) => {
+ const { password, __v, ...safeUser } = req.user._doc || req.user;   
+ res.json({   
+    status: "success",
+    payload: safeUser
+ });
+
+}
+
+
+);
+
 
 
 

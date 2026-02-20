@@ -94,6 +94,18 @@ class UserManager{
 
 
 
+    getByEmail = async (email) => {
+
+  try {
+    return await this.model.findOne({ email });
+  } catch (err) {
+
+    throw new Error(err);
+
+  }
+
+    }
+
 }
 
 

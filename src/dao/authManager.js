@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
-import  userModel   from './models/userModel.js';
-import jwt from 'jsonwebtoken'
+import  userModel   from '../dao/models/userModel.js';
+import jwt from 'jsonwebtoken';
 
 
 class AuthManager{
@@ -31,7 +31,7 @@ login = async (email, password) => {
   if(!match) throw new Error('credenciales inválidas.');
 
 
-   const token = jwt.sign({ id: user._id }, 'claveSecreta', { expiresIn: '1h' } )
+   const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '1h' } )
    return  token;
 
 

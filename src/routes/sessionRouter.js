@@ -1,19 +1,12 @@
 import  { Router } from 'express';
 import passport from "../config/passportConfig.js";
-
+import sessionController from '../controllers/sessioncontroller.js';
 
 const router = Router();
 
 router.get("/current", 
     passport.authenticate("jwt", { session: false }),
-    (req, res) => {
-     res.json({  
-        status: "success",
-        user: req.user
-     });
-
-    }
-)
+    sessionController.getSession)
 
 
 export default router;

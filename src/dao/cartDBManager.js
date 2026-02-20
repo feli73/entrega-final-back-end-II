@@ -11,44 +11,44 @@ class cartDBManager {
     }
 
     async getProductsFromCartByID(cid) {
-        const cart = await cartModel.findOne({_id: cid}).populate('products.product');
+        const cart = await cartModel.findOne({_id: cid}).populate('user').populate('products.product');
 
         if (!cart) throw new Error(`El carrito ${cid} no existe!`);
         
+
+          if (!cart) throw new Error(`El carrito ${cid} no existe!`);
+
         return cart;
     }
 
-    async createCart() {
-        return await cartModel.create({products: []});
+    async createCart(cartData = {}) {
+        return await cartModel.create({ user: cartData.user, products: []});
     }
 
-    async addProductByID(cid, pid) {
-        await this.productDBManager.getProductByID(pid);
+   async addProductByID(cid, pid) {
+  await this.productDBManager.getProductByID(pid);
 
-        const cart = await cartModel.findOne({ _id: cid});
+  const cart = await cartModel.findOne({ _id: cid });
+  if (!cart) throw new Error(`El carrito ${cid} no existe!`);
 
-        if (!cart) throw new Error(`El carrito ${cid} no existe!`);
-    
-        let i = null;
-        const result = cart.products.filter(
-            (item, index) => {
-                if (item.product.toString() === pid) i = index;
-                return item.product.toString() === pid;
-            }
-        );
+  let i = null;
+  const result = cart.products.filter((item, index) => {
+    if (item.product.toString() === pid) i = index;
+    return item.product.toString() === pid;
+  });
 
-        if (result.length > 0) {
-            cart.products[i].quantity += 1;
-        } else {
-            cart.products.push({
-                product: pid,
-                quantity: 1
-            });
-        }
-        await cartModel.updateOne({ _id: cid }, { products: cart.products});
+  if (result.length > 0) {
+    cart.products[i].quantity += 1;
+  } else {
+    cart.products.push({ product: pid, quantity: 1 });
+  }
 
-        return await this.getProductsFromCartByID(cid);
-    }
+  await cartModel.updateOne({ _id: cid }, { products: cart.products });
+
+  
+  return await this.getProductsFromCartByID(cid);
+}
+
 
     async deleteProductByID(cid, pid) {
         await this.productDBManager.getProductByID(pid);
@@ -112,4 +112,4 @@ class cartDBManager {
     }
 }
 
-export { cartDBManager };
+export { cartDBManager } ;
